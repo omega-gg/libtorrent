@@ -20,8 +20,8 @@ Boost_versionB="1_86_0"
 #--------------------------------------------------------------------------------------------------
 # Windows
 
-MinGW_versionA="13.1.0"
-MinGW_versionB="1310"
+MinGW_versionA="15.1.0"
+MinGW_versionB="1510"
 MinGW_versionC="810"
 
 #--------------------------------------------------------------------------------------------------
@@ -122,7 +122,7 @@ if [ $1 = "win32" -o $1 = "win64" -o $1 = "win32-msvc" -o $1 = "win64-msvc" ]; t
         else
             target="64"
 
-            MinGW_url="https://master.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw1310/qt.tools.win64_mingw1310/13.1.0-202407240918mingw1310.7z"
+            MinGW_url="https://master.qt.io/online/qtsdkrepository/windows_x86/desktop/tools_mingw$MinGW_versionB/qt.tools.win64_mingw$MinGW_versionB/15.1.0-202610271023mingw$MinGW_versionB.7z"
         fi
     fi
 else
@@ -245,14 +245,10 @@ if [ $compiler = "msvc" ]; then
 
     if [ $1 = "win32-msvc" ]; then
 
-        path="$MinGW"/Tools/mingw"$MinGW_versionC"_32
-    else
-        path="$MinGW"/Tools/mingw"$MinGW_versionB"_64
+        mv "$MinGW"/Tools/mingw"$MinGW_versionC"_32/* "$MinGW"
+
+        rm -rf "$MinGW/Tools"
     fi
-
-    mv "$path"/* "$MinGW"
-
-    rm -rf "$MinGW/Tools"
 fi
 
 #--------------------------------------------------------------------------------------------------
