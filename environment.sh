@@ -47,7 +47,7 @@ getOs()
 
 if [ $# != 1 ] \
    || \
-   [ != "qt4" -a $1 != "qt5" -a $1 != "qt6" ]; then
+   [ $1 != "qt4" -a $1 != "qt5" -a $1 != "qt6" ]; then
 
     echo "Usage: environment <qt4 | qt5 | qt6>"
 
