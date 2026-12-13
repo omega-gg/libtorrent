@@ -5,7 +5,7 @@ set -e
 # Settings
 #--------------------------------------------------------------------------------------------------
 
-libtorrent_versionA="2.1.2"
+libtorrent_versionA="2.1.3"
 libtorrent_versionB="2.1"
 
 Boost_version="1.86.0"

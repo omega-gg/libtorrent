@@ -12,7 +12,7 @@ external="$PWD/../3rdparty"
 Qt5_ndk="25.2.9519653"
 Qt6_ndk="28.2.13676358"
 
-libtorrent_hash="6da363d2994f17c0b3c0450d124cf73a31a73847" # 2.1.2
+libtorrent_hash="87b77c039e98200e0e7625ddc5bdc55b44c7f2c1" # 2.1.3
 
 Boost_versionA="1.86.0"
 Boost_versionB="1_86_0"
