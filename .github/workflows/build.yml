@@ -1,0 +1,207 @@
+# NOTE: The jobs of .azure-pipelines.yml, on GitHub Actions, with the same steps. The packages of
+#       every build go to the 'build' release, with the build number in their name.
+
+name: build
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+#--------------------------------------------------------------------------------------------------
+# Release
+#--------------------------------------------------------------------------------------------------
+
+  release:
+    runs-on: ubuntu-latest
+    steps:
+    - run: |
+        gh release view build || gh release create build --prerelease --title build --notes ""
+
+#--------------------------------------------------------------------------------------------------
+# Windows
+#--------------------------------------------------------------------------------------------------
+
+  win32:
+    needs: release
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v5
+    - run: |
+        cd ..
+        git clone https://github.com/omega-gg/3rdparty
+        cd 3rdparty
+        sh environment.sh qt5
+        sh generate.sh win32
+        cd ../libtorrent
+        sh build.sh win32
+        cd deploy
+        7z a ../libtorrent-win32-$GITHUB_RUN_NUMBER.zip *
+        gh release upload build ../libtorrent-win32-$GITHUB_RUN_NUMBER.zip --clobber
+
+  win64:
+    needs: release
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v5
+    - run: |
+        cd ..
+        git clone https://github.com/omega-gg/3rdparty
+        cd 3rdparty
+        sh environment.sh qt6
+        sh generate.sh win64
+        cd ../libtorrent
+        sh build.sh win64
+        cd deploy
+        7z a ../libtorrent-win64-$GITHUB_RUN_NUMBER.zip *
+        gh release upload build ../libtorrent-win64-$GITHUB_RUN_NUMBER.zip --clobber
+
+#--------------------------------------------------------------------------------------------------
+
+  win32_msvc:
+    needs: release
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v5
+    - run: |
+        cd ..
+        git clone https://github.com/omega-gg/3rdparty
+        cd 3rdparty
+        sh environment.sh msvc
+        sh environment.sh qt5
+        sh generate.sh win32
+        cd ../libtorrent
+        sh build.sh win32-msvc
+        cd deploy
+        7z a ../libtorrent-win32-msvc-$GITHUB_RUN_NUMBER.zip *
+        gh release upload build ../libtorrent-win32-msvc-$GITHUB_RUN_NUMBER.zip --clobber
+
+  win64_msvc:
+    needs: release
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v5
+    - run: |
+        cd ..
+        git clone https://github.com/omega-gg/3rdparty
+        cd 3rdparty
+        sh environment.sh msvc
+        sh environment.sh qt6
+        sh generate.sh win64
+        cd ../libtorrent
+        sh build.sh win64-msvc
+        cd deploy
+        7z a ../libtorrent-win64-msvc-$GITHUB_RUN_NUMBER.zip *
+        gh release upload build ../libtorrent-win64-msvc-$GITHUB_RUN_NUMBER.zip --clobber
+
+#--------------------------------------------------------------------------------------------------
+# macOS
+#--------------------------------------------------------------------------------------------------
+
+  macOS:
+    needs: release
+    runs-on: macos-15-intel
+    steps:
+    - uses: actions/checkout@v5
+    - run: |
+        sh build.sh macOS
+        cd deploy
+        zip -rqy ../libtorrent-macOS-$GITHUB_RUN_NUMBER.zip *
+        gh release upload build ../libtorrent-macOS-$GITHUB_RUN_NUMBER.zip --clobber
+
+#--------------------------------------------------------------------------------------------------
+# Linux
+#--------------------------------------------------------------------------------------------------
+
+  # NOTE: We need a linux32_qt4 build for ubuntu:18.04.
+  linux32_qt4:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    # NOTE: i386 DNS resolution fails under the default seccomp profile.
+    - run: |
+        docker run -d --name ubuntu --security-opt seccomp=unconfined -v $PWD:/libtorrent i386/ubuntu:18.04 tail -f /dev/null
+        docker exec -t ubuntu bash -c "set -e;
+                                       cd /libtorrent;
+                                       apt-get update;
+                                       apt-get -y install sudo zip git;
+                                       sh build.sh linux;
+                                       cd deploy;
+                                       zip -rqy ../libtorrent-linux32-qt4-$GITHUB_RUN_NUMBER.zip *"
+        gh release upload build libtorrent-linux32-qt4-$GITHUB_RUN_NUMBER.zip --clobber
+
+  linux32:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    # NOTE: i386 DNS resolution fails under the default seccomp profile.
+    - run: |
+        docker run -d --name ubuntu --security-opt seccomp=unconfined -v $PWD:/libtorrent i386/ubuntu:20.04 tail -f /dev/null
+        docker exec -t ubuntu bash -c "set -e;
+                                       cd /libtorrent;
+                                       apt-get update;
+                                       apt-get -y install sudo zip git;
+                                       sh build.sh linux;
+                                       cd deploy;
+                                       zip -rqy ../libtorrent-linux32-$GITHUB_RUN_NUMBER.zip *"
+        gh release upload build libtorrent-linux32-$GITHUB_RUN_NUMBER.zip --clobber
+
+  linux64:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    # NOTE: We need an older version to package the application.
+    - run: |
+        docker run -d --name ubuntu -v $PWD:/libtorrent amd64/ubuntu:20.04 tail -f /dev/null
+        docker exec -t ubuntu bash -c "set -e;
+                                       cd /libtorrent;
+                                       apt-get update;
+                                       apt-get -y install sudo zip git;
+                                       sh build.sh linux;
+                                       cd deploy;
+                                       zip -rqy ../libtorrent-linux64-$GITHUB_RUN_NUMBER.zip *"
+        gh release upload build libtorrent-linux64-$GITHUB_RUN_NUMBER.zip --clobber
+
+#--------------------------------------------------------------------------------------------------
+# Android
+#--------------------------------------------------------------------------------------------------
+
+  android_qt5:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - run: |
+        sh environment.sh qt5
+        sh build.sh android
+        cd deploy
+        zip -rqy ../libtorrent-android-qt5-$GITHUB_RUN_NUMBER.zip *
+        gh release upload build ../libtorrent-android-qt5-$GITHUB_RUN_NUMBER.zip --clobber
+
+  android_qt6:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v5
+    - run: |
+        sh environment.sh qt6
+        sh build.sh android
+        cd deploy
+        zip -rqy ../libtorrent-android-qt6-$GITHUB_RUN_NUMBER.zip *
+        gh release upload build ../libtorrent-android-qt6-$GITHUB_RUN_NUMBER.zip --clobber
